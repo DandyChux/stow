@@ -27,3 +27,46 @@ cmake -S . -B build/debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DSTOW_ENABLE_SANITI
 cmake --build build/debug
 ctest --test-dir build/debug --output-on-failure
 ```
+
+## Project layout
+
+```
+stow/
+├── CMakeLists.txt
+├── README.md
+├── include/
+│   └── stow/
+│       ├── db.hpp                # Public DB handle, Options, Status/Result types
+│       ├── slice.hpp             # Non-owning byte/string view helpers over std::span
+│       └── iterator.hpp          # Range-scan iterator over B+ tree leaves
+├── src/
+│   ├── CMakeLists.txt
+│   ├── db.cpp                  # Open, Get, Put, Remove, recovery orchestration
+│   ├── pager/
+│   │   ├── disk_manager.hpp      # PageId allocation, positional read/write, sync
+│   │   ├── disk_manager.cpp
+│   │   ├── buffer_pool.hpp       # Frame table, pin counts, dirty tracking, eviction
+│   │   ├── buffer_pool.cpp
+│   │   └── page_guard.hpp        # Move-only RAII read/write page pin handles
+│   ├── btree/
+│   │   ├── slotted_page.hpp      # 4 KB page header, slot array, compaction
+│   │   ├── slotted_page.cpp
+│   │   ├── btree_node.hpp        # Internal/leaf node views over pinned frames
+│   │   ├── btree.hpp             # Point lookup, insert/split, delete/merge, scan
+│   │   └── btree.cpp
+│   ├── wal/
+│   │   ├── wal_writer.hpp        # Append-only checksummed log & replay
+│   │   └── wal_writer.cpp
+│   └── io/
+│       ├── file_guard.hpp        # Move-only POSIX fd wrapper (UniqueFd)
+│       └── coding.hpp            # Little-endian fixed/varint helpers, CRC32
+├── tests/
+│   ├── CMakeLists.txt
+│   ├── buffer_pool_test.cpp
+│   ├── slotted_page_test.cpp
+│   ├── btree_test.cpp
+│   └── crash_recovery_test.cpp
+└── bench/
+    ├── CMakeLists.txt
+    └── kv_bench.cpp
+```
